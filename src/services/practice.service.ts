@@ -3,6 +3,12 @@ import { Modal } from 'bootstrap';
 import { EchoTalkApp } from '../app';
 import { Practice } from '../types';
 import { renderPromo } from './promo.service';
+import { ENABLE_PROMOTIONS } from '../config';
+
+const celebrationKeys = [
+    'celebration.nailed', 'celebration.sharp', 'celebration.boom', 'celebration.bravo', 'celebration.smooth',
+    'celebration.shadowing', 'celebration.crushed', 'celebration.smart', 'celebration.mastered', 'celebration.fire',
+] as const;
 
 /**
  * Encapsulates the core logic for the practice session flow, including starting,
@@ -26,7 +32,7 @@ export class PracticeService {
         const rawVal = $('#sentenceInput').attr('data-val');
         this.app.sentence = (typeof rawVal === 'string' ? rawVal.trim() : '').replace(/([^\.\?\!\n])\n/g, '$1.\n');
         if (this.app.sentence.trim() === '') {
-            alert('Please enter a sentence to practice.');
+            alert(this.app.i18n.t('practice.emptySentence'));
             return;
         }
 
@@ -153,6 +159,7 @@ export class PracticeService {
      * @param speed The playback speed for the TTS, defaults to 1.
      */
     public async practiceStep(speed: number = 1): Promise<void> {
+        const i18n = this.app.i18n;
         this.app.utilService.clearAutoSkipTimer();
         if (this.app.currentIndex >= this.app.words.length) {
             await this.finishSession();
@@ -165,25 +172,13 @@ export class PracticeService {
         this.app.currentPhrase = this.app.utilService.removeJunkCharsFromText(phrase);
 
         if (this.app.isRecordingEnabled) {
-            const listeningMessages = [
-                '👂 Listen carefully...', '🎧 Time to focus and listen!', '🔊 Pay close attention...',
-                '👀 Just listen...', '🌊 Let the sound flow in...', '🧘 Stay calm, stay focused...',
-                '📡 Receiving the signal...', '🎶 Tune in to the rhythm...'
-            ];
-            const randomMessage = listeningMessages[Math.floor(Math.random() * listeningMessages.length)];
-            $('#feedback-text').html(`<div class="listening-indicator">${randomMessage}</div>`);
+            $('#feedback-text').html(`<div class="listening-indicator">${i18n.html('practice.listen')}</div>`);
         } else {
             $('#checkBtn').focus();
             $('#feedback-text').html('');
             if (this.app.reps > 1 && this.app.currentCount >= 0) {
-                const repetitionMessages = [
-                    `Repetition ${this.app.currentCount + 1} of ${this.app.reps}`,
-                    `Round ${this.app.currentCount + 1}/${this.app.reps}`,
-                    `Practice ${this.app.currentCount + 1} of ${this.app.reps}`,
-                    `Try ${this.app.currentCount + 1}/${this.app.reps}`
-                ];
-                const randomMessage = repetitionMessages[Math.floor(Math.random() * repetitionMessages.length)];
-                $('#feedback-text').html(`<div class="repetition-indicator">${randomMessage}</div>`);
+                const repetition = i18n.html('practice.repetition', { current: this.app.currentCount + 1, total: this.app.reps });
+                $('#feedback-text').html(`<div class="repetition-indicator">${repetition}</div>`);
             }
 
         }
@@ -249,6 +244,7 @@ export class PracticeService {
      * This method is used in 'check' mode. It calculates similarity and provides feedback.
      */
     public async checkAnswer(): Promise<void> {
+        const i18n = this.app.i18n;
         if (this.app.isRecordingEnabled) {
             await this.app.audioService.stopRecording();
         }
@@ -264,7 +260,7 @@ export class PracticeService {
             if (this.app.currentCount >= this.app.reps) {
                 if (this.app.practiceMode === 'check') {
                     if (this.app.reps >= 2) {
-                        $('#feedback-text').html(`<div class="correct">(0 of ${this.app.reps} attempts)</div>`);
+                        $('#feedback-text').html(`<div class="correct">${i18n.html('practice.attempts', { current: 0, total: this.app.reps })}</div>`);
                     }
                     setTimeout(() => this.advanceToNextPhrase(), 1200);
                 } else {
@@ -272,7 +268,7 @@ export class PracticeService {
                 }
             } else {
                 if (this.app.reps >= 2) {
-                    $('#feedback-text').html(`<div class="correct">(${this.app.currentCount} of ${this.app.reps} attempts)</div>`);
+                    $('#feedback-text').html(`<div class="correct">${i18n.html('practice.attempts', { current: this.app.currentCount, total: this.app.reps })}</div>`);
                 }
                 this.practiceStep();
             }
@@ -287,14 +283,17 @@ export class PracticeService {
         if (similarity >= 0.6) {
             this.app.correctCount++;
             this.app.audioService.playSound('./sounds/correct.mp3', 1, 0.6);
-            $('#feedback-text').html(`<div class="correct">Correct! (${similarityPercent}% match) - (${this.app.currentCount}/${this.app.reps})</div>`);
+            const feedback = i18n.html('practice.correct', { score: similarityPercent, current: this.app.currentCount, total: this.app.reps });
+            $('#feedback-text').html(`<div class="correct">${feedback}</div>`);
             if (this.app.currentCount >= this.app.reps) {
                 this.app.currentIndex = endIndex;
                 this.app.currentCount = 0;
             }
         } else {
             this.app.audioService.playSound('./sounds/wrong.mp3', 1, 0.6);
-            $('#feedback-text').html(`<div class="incorrect">Try again! (${similarityPercent}% match) <br>Detected: "${answer}"</div>`);
+            const retry = i18n.html('practice.retry', { score: similarityPercent });
+            const detected = i18n.html('practice.detected', { answer });
+            $('#feedback-text').html(`<div class="incorrect">${retry}<br>${detected}</div>`);
         }
 
         this.app.saveState();
@@ -366,6 +365,7 @@ export class PracticeService {
      * It shows a completion message, plays a victory sound, and clears session-specific state.
      */
     public async finishSession(): Promise<void> {
+        const i18n = this.app.i18n;
         const { newStreak, oldStreak } = await this.recordPracticeCompletion();
         const willShowStreakModal = newStreak > oldStreak;
 
@@ -387,43 +387,43 @@ export class PracticeService {
                 }, 1500);
             }
         }
-        const messages = ["You nailed it!", "That was sharp!", "Boom!", "Bravo!", "That was smooth!", "Great shadowing!", "You crushed it!", "Smart move!", "Echo mastered.", "That was fire!"];
         const emojis = ["🔥", "🎯", "💪", "🎉", "🚀", "👏", "🌟", "🧠", "🎧", "💥"];
-        let ttsMsg = messages[Math.floor(Math.random() * messages.length)];
+        const headline = celebrationKeys[Math.floor(Math.random() * celebrationKeys.length)];
         const emoji = emojis[Math.floor(Math.random() * emojis.length)];
 
         let accuracyText = '';
+        const spokenLines = [i18n.t(headline, {}, 'en')];
         if (this.app.practiceMode === 'check') {
-            const accuracy = this.app.attempts ? Math.round((this.app.correctCount / this.app.attempts) * 100) : 100;
-            accuracyText = `<p class="lead mb-4">Your accuracy: ${accuracy}%.</p>`;
-            ttsMsg += ` Your accuracy: ${accuracy}%.`;
+            const score = this.app.attempts ? Math.round((this.app.correctCount / this.app.attempts) * 100) : 100;
+            accuracyText = `<p class="lead mb-4">${i18n.html('practice.accuracy', { score })}</p>`;
+            spokenLines.push(i18n.t('practice.accuracy', { score }, 'en'));
         }
 
-        ttsMsg += ` Ready for another round?`;
+        spokenLines.push(i18n.t('practice.nextRound', {}, 'en'));
         if (this.app.area === 'Practice') {
             this.app.audioService.playSound('./sounds/victory.mp3', 2.5, 0.6);
             if(!willShowStreakModal){
-                setTimeout(() => this.app.audioService.speak(ttsMsg, null, 1.3, 'en-US'), 1100);
+                setTimeout(() => this.app.audioService.speak(spokenLines.join(' '), null, 1.3, 'en-US'), 1100);
             }
         }
 
         const completionHtml = `
         <div class="text-center py-3">
-            <h2 class="mb-3">${emoji} ${ttsMsg.split(' Your accuracy:')[0]}</h2>
+            <h2 class="mb-3">${emoji} ${i18n.html(headline)}</h2>
             ${accuracyText}
             <div class="d-grid gap-3 col-10 col-md-6 mx-auto mt-4">
                 <button id="restartPracticeBtn" class="btn btn-primary btn-lg" onclick="app.practiceService.restartCurrentPractice(); return false;">
 
-                  <i class="bi bi-arrow-repeat"></i> Repeat this sentence
+                  <i class="bi bi-arrow-repeat"></i> ${i18n.html('practice.repeat')}
                 </button>
                 <button class="btn btn-secondary" onclick="app.resetWithoutReload(); return false;">
-                    Try a new sentence?
+                    ${i18n.html('practice.newSentence')}
                 </button>
             </div>
         </div>`;
         $('#practice-ui-container').addClass('d-none');
         $('#session-complete-container').html(completionHtml).removeClass('d-none');
-        renderPromo(document.getElementById('session-complete-container'), 'end');
+        if (ENABLE_PROMOTIONS) renderPromo(document.getElementById('session-complete-container'), 'end');
         $('#restartPracticeBtn').focus();
         this.app.collectionService.decorateCompletion();
 

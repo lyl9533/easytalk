@@ -56,12 +56,12 @@ export class AiService {
     public async handleTranslateWithGpt(element: HTMLElement): Promise<void> {
         const sentence = this.app.currentPhrase;
         if (!sentence) return;
-        const promptText = getTranslatePrompt(sentence, this.app.langGeneral);
+        const promptText = getTranslatePrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             this.app.uiService.showCopySuccessFeedback(element, 'https://chatgpt.com/');
         } else {
-            alert("Could not copy the prompt to your clipboard.");
+            alert(this.app.i18n.t('common.copyFailed'));
         }
     }
 
@@ -74,13 +74,13 @@ export class AiService {
         const sentence = this.app.currentPhrase;
         if (!sentence) return;
 
-        const promptText = getGrammarAnalysisPrompt(sentence, this.app.langGeneral);
+        const promptText = getGrammarAnalysisPrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
 
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             this.app.uiService.showCopySuccessFeedback(element, 'https://chatgpt.com/');
         } else {
-            alert("Could not copy the prompt to your clipboard.");
+            alert(this.app.i18n.t('common.copyFailed'));
         }
     }
 
@@ -93,13 +93,13 @@ export class AiService {
         const sentence = this.app.currentPhrase;
         if (!sentence) return;
 
-        const promptText = getVocabularyExpansionPrompt(sentence, this.app.langGeneral);
+        const promptText = getVocabularyExpansionPrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
 
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             this.app.uiService.showCopySuccessFeedback(element, 'https://chatgpt.com/');
         } else {
-            alert("Could not copy the prompt to your clipboard.");
+            alert(this.app.i18n.t('common.copyFailed'));
         }
     }
 
@@ -112,13 +112,13 @@ export class AiService {
         const sentence = this.app.currentPhrase;
         if (!sentence) return;
 
-        const promptText = getContextNuancePrompt(sentence, this.app.langGeneral);
+        const promptText = getContextNuancePrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
 
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             this.app.uiService.showCopySuccessFeedback(element, 'https://chatgpt.com/');
         } else {
-            alert("Could not copy the prompt to your clipboard.");
+            alert(this.app.i18n.t('common.copyFailed'));
         }
     }
 
@@ -131,12 +131,12 @@ export class AiService {
         const sentence = this.app.currentPhrase;
         if (!sentence) return;
 
-        const promptText = getCreativePracticePrompt(sentence, this.app.langGeneral);
+        const promptText = getCreativePracticePrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             this.app.uiService.showCopySuccessFeedback(element, 'https://chatgpt.com/');
         } else {
-            alert("Could not copy the prompt to your clipboard.");
+            alert(this.app.i18n.t('common.copyFailed'));
         }
     }
 
@@ -149,14 +149,15 @@ export class AiService {
         const sentence = $element.data('sentence') as string;
         const index = $element.data('index') as number;
         const record = window.modalRecordings[sentence]?.[index];
+        const i18n = this.app.i18n;
         const $resultContainer = $element.closest('li.list-group-item').find('.accuracy-result-container');
         if (!record || !record.audio) {
-            $resultContainer.html('<div class="alert alert-danger p-2">Audio file not found.</div>').slideDown();
+            $resultContainer.html(`<div class="alert alert-danger p-2">${i18n.html('ai.fileMissing')}</div>`).slideDown();
             return;
         }
 
         $element.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>');
-        $resultContainer.html('<div class="text-center text-muted">Analyzing pronunciation, please wait...</div>').slideDown();
+        $resultContainer.html(`<div class="text-center text-muted">${i18n.html('ai.analyzing')}</div>`).slideDown();
 
         try {
             const formData = new FormData();
@@ -178,9 +179,9 @@ export class AiService {
             this.renderAccuracyResult(result, $resultContainer);
         } catch (error) {
             console.error('Error checking pronunciation accuracy:', error);
-            $resultContainer.html(`<div class="alert alert-danger p-2">Error: Your audio could not be analyzed. Please try again with another recording.</div>`);
+            $resultContainer.html(`<div class="alert alert-danger p-2">${i18n.html('ai.failed')}</div>`);
         } finally {
-            $element.prop('disabled', false).html('<i class="bi bi-magic"></i> Fast <span class="text-nowrap">AI Analyze</span>');
+            $element.prop('disabled', false).html(`<i class="bi bi-magic"></i> ${i18n.html('recordings.fastAi')}`);
         }
     }
 
@@ -191,22 +192,23 @@ export class AiService {
      * @param $container The jQuery element where the results should be displayed.
      */
     private renderAccuracyResult(result: any, $container: JQuery<HTMLElement>): void {
+        const i18n = this.app.i18n;
         if (!result.real_transcripts || !result.is_letter_correct_all_words || !result.pronunciation_accuracy) {
-            $container.html('<div class="alert alert-warning p-2">The server returned an unexpected response.</div>');
+            $container.html(`<div class="alert alert-warning p-2">${i18n.html('ai.invalid')}</div>`);
             return;
         }
 
         const words = result.real_transcripts.split(' ');
         const correctness = result.is_letter_correct_all_words.trim().split(' ');
         if (words.length !== correctness.length) {
-            $container.html('<div class="alert alert-warning p-2">Could not parse the accuracy data from the server.</div>');
+            $container.html(`<div class="alert alert-warning p-2">${i18n.html('ai.parseError')}</div>`);
             return;
         }
 
         let coloredSentenceHtml = words.map((word: string, wordIndex: number) => {
             return [...word].map((char, charIndex) => {
                 const isCorrect = (correctness[wordIndex] || '')[charIndex] === '1';
-                return `<span class="${isCorrect ? 'text-success' : 'text-danger'}">${char}</span>`;
+                return `<span class="${isCorrect ? 'text-success' : 'text-danger'}">${escapeHtml(char)}</span>`;
             }).join('');
         }).join(' ');
         const overallScore = result.pronunciation_accuracy;
@@ -214,12 +216,12 @@ export class AiService {
 
         const resultHtml = `
             <div class="d-flex justify-content-between align-items-center">
-                <h6 class="mb-0">Accuracy Analysis</h6>
-                <div><strong>Overall Score:</strong> <span class="badge bg-info">${overallScore}%</span></div>
+                <h6 class="mb-0">${i18n.html('ai.accuracy')}</h6>
+                <div><strong>${i18n.html('ai.score')}</strong> <span class="badge bg-info">${escapeHtml(String(overallScore))}%</span></div>
             </div>
             <p class="fs-5 fw-bold mt-2 mb-1">${coloredSentenceHtml}</p>
         
-            <p class="text-muted mb-0"><small><strong>Detected:</strong> <em>${detectedTranscript}</em></small></p>`;
+            <p class="text-muted mb-0"><small><strong>${i18n.html('common.detected')}</strong> <em>${escapeHtml(String(detectedTranscript ?? ''))}</em></small></p>`;
         $container.html(resultHtml);
     }
 
@@ -230,28 +232,25 @@ export class AiService {
      * @param element The button element that triggered the action.
      */
     public async prepareForAIAnalysis(element: HTMLElement): Promise<void> {
-        await this.copyAIPrompt(element);
-        this.downloadUserAudio(element);
+        if (!(await this.copyAIPrompt(element)) || !this.downloadUserAudio(element)) return;
+        const i18n = this.app.i18n;
         const sentence = $(element).data('sentence') as string;
 
         const modalBodyContent = `
-            <p class="fw-bold">All set! Here's what just happened:</p>
+            <p class="fw-bold">${i18n.html('ai.prepared')}</p>
             <ul class="list-group list-group-flush mb-3">
                 <li class="list-group-item bg-transparent">
-                    <i class="bi bi-check-circle-fill text-success"></i> <strong>Your voice recording</strong> for the sentence below was successfully <strong>downloaded</strong>:
+                    <i class="bi bi-check-circle-fill text-success"></i> ${i18n.html('ai.downloaded')}
                     <br><small class="text-muted"><em>"${escapeHtml(sentence)}"</em></small>
                 </li>
                 <li class="list-group-item bg-transparent">
-                    <i class="bi bi-check-circle-fill text-success"></i> The analysis prompt for <strong>your recording</strong> was copied to your <strong>clipboard</strong>.
+                    <i class="bi bi-check-circle-fill text-success"></i> ${i18n.html('ai.promptReady')}
                 </li>
             </ul>
             <hr>
-            <p class="fw-bold">What's next?</p>
+            <p class="fw-bold">${i18n.html('ai.next')}</p>
             <p>
-                Simply go to the <a href="https://gemini.google.com/" target="_blank">Gemini website</a>, upload <strong>your downloaded voice recording</strong> as an attachment, and paste the copied prompt into the chat.
-            </p>
-            <p class="mt-3">
-                Enjoy the free, fast, accurate, and targeted AI analysis to improve your <strong>pronunciation and fluency</strong>!
+                ${i18n.html('ai.open')} <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">${i18n.html('ai.gemini')}</a>${i18n.html('ai.upload')}
             </p>
         `;
 
@@ -268,7 +267,7 @@ export class AiService {
      * Finds the user's audio recording and triggers a browser download for it.
      * @param element The element containing data attributes about the recording.
      */
-    private downloadUserAudio(element: HTMLElement): void {
+    private downloadUserAudio(element: HTMLElement): boolean {
         const sentence = $(element).data('sentence') as string;
         const index = $(element).data('index') as number;
         const record = window.modalRecordings[sentence]?.[index];
@@ -282,9 +281,11 @@ export class AiService {
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(audioUrl);
+            return true;
         } else {
             console.error("Could not find audio record to download.");
-            alert("Sorry, the audio file could not be found.");
+            alert(this.app.i18n.t('ai.downloadMissing'));
+            return false;
         }
     }
 
@@ -293,21 +294,23 @@ export class AiService {
      * This prompt instructs an AI (like Gemini) on how to score pronunciation and fluency.
      * @param element The element containing the sentence data for the prompt.
      */
-    private async copyAIPrompt(element: HTMLElement): Promise<void> {
+    private async copyAIPrompt(element: HTMLElement): Promise<boolean> {
         const sentence = $(element).data('sentence') as string;
-        const promptText = getPronunciationAnalysisPrompt(sentence, this.app.langGeneral);
+        const promptText = getPronunciationAnalysisPrompt(sentence, this.app.langGeneral, this.app.i18n.locale);
         const success = await this.app.utilService.copyTextToClipboard(promptText);
         if (success) {
             const $element = $(element);
             const originalHtml = $element.html();
-            $element.html('<i class="bi bi-check-lg"></i> Copied!');
+            $element.html(`<i class="bi bi-check-lg"></i> ${this.app.i18n.html('common.copied')}`);
             $element.prop('disabled', true);
             setTimeout(() => {
                 $element.html(originalHtml);
+                this.app.i18n.apply();
                 $element.prop('disabled', false);
             }, 2000);
         } else {
-            alert("Could not copy the prompt to your clipboard. Please try again.");
+            alert(this.app.i18n.t('ai.copyFailed'));
         }
+        return success;
     }
 }

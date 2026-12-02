@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'child_process';
+import { readFileSync } from 'node:fs';
+import { APP_NAME, REPOSITORY_URL, SITE_URL } from './src/config';
 
 const getBuildInfo = () => {
     const now = new Date();
@@ -14,10 +16,10 @@ const getBuildInfo = () => {
 
     let commitUrl = '';
     try {
-        const commitHash = execSync('git rev-parse HEAD').toString().trim();
-        commitUrl = `https://github.com/alisolphp/EchoTalk/commit/${commitHash}`;
+        const commitHash = process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+        commitUrl = `${REPOSITORY_URL}/commit/${commitHash}`;
     } catch {
-        commitUrl = 'unknown';
+        commitUrl = REPOSITORY_URL;
     }
 
     return { buildDate, commitUrl };
@@ -25,8 +27,8 @@ const getBuildInfo = () => {
 
 const { buildDate, commitUrl } = getBuildInfo();
 
-export default defineConfig({
-    base: '/EchoTalk/',
+export default defineConfig(({ command, isPreview }) => ({
+    base: process.env.VITE_BASE_PATH ?? (command === 'build' || isPreview ? new URL(SITE_URL).pathname : '/'),
     root: 'src',
     publicDir: '../public',
     define: {
@@ -38,13 +40,25 @@ export default defineConfig({
         emptyOutDir: true,
     },
     plugins: [
+        {
+            name: 'easytalk-brand-and-license',
+            transformIndexHtml: {
+                order: 'pre',
+                handler: html => html.replace(/%(APP_NAME|REPOSITORY_URL|SITE_URL)%/g,
+                    (_, key: 'APP_NAME' | 'REPOSITORY_URL' | 'SITE_URL') => ({ APP_NAME, REPOSITORY_URL, SITE_URL })[key]),
+            },
+            generateBundle() {
+                this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: readFileSync(resolve(__dirname, 'LICENSE')) });
+            },
+        },
         VitePWA({
             registerType: 'autoUpdate',
+            injectRegister: false,
 
             manifest: {
-                name: 'EchoTalk',
-                short_name: 'EchoTalk',
-                description: 'An offline browser-based language training app using Shadowing technique with sentence segmentation, audio recording, and user review features.',
+                name: APP_NAME,
+                short_name: APP_NAME,
+                description: 'Bilingual offline shadowing practice with browser-local recordings.',
                 start_url: '.',
                 display: 'standalone',
                 background_color: '#212529',
@@ -58,22 +72,11 @@ export default defineConfig({
             },
 
             workbox: {
-                // woff2 (Bootstrap Icons) and webp must be precached too: without them the icons and the sound-wave image
-                // depend on the network at every cold start and show as empty boxes when it is slow or filtered.
-                globPatterns: ['**/*.{js,css,mp3,png,json,ico,html,webmanifest,woff2}'],
-                runtimeCaching: [
-                    {
-                        urlPattern: ({ request }) => request.mode === 'navigate',
-                        handler: 'StaleWhileRevalidate',
-                        options: {
-                            cacheName: 'pages-cache',
-                            expiration: {
-                                maxEntries: 3,
-                                maxAgeSeconds: 30 * 86400,
-                            },
-                        },
-                    },
-                ],
+                // Use the versioned precache for navigation to avoid serving stale HTML with a new app bundle.
+                globPatterns: ['**/*.{js,css,mp3,png,json,ico,html,webmanifest,woff2,webp,txt}'],
+                navigateFallback: 'index.html',
+                skipWaiting: true,
+                clientsClaim: true,
             }
         })
     ],
@@ -88,4 +91,4 @@ export default defineConfig({
             reportsDirectory: resolve(__dirname, './coverage'),
         },
     },
-});
+}));

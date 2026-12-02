@@ -122,13 +122,19 @@ describe('State Management and Event Handlers', () => {
         expect(localStorage.getItem('shadow_record_audio')).toBe('false');
     });
 
-    it('should clear localStorage on resetApp', async () => {
+    it('clears only EasyTalk settings on resetApp', async () => {
         vi.useFakeTimers();
         localStorage.setItem('shadow_sentence', 'A test sentence');
+        localStorage.setItem('shadow_my_sentences', '[]');
+        localStorage.setItem('easytalk_ui_locale', 'zh-CN');
+        localStorage.setItem('another-project', 'keep');
         const resetPromise = (app as any).resetApp();
         await vi.runAllTimers();
         await resetPromise;
         expect(localStorage.getItem('shadow_sentence')).toBeNull();
+        expect(localStorage.getItem('shadow_my_sentences')).toBeNull();
+        expect(localStorage.getItem('easytalk_ui_locale')).toBeNull();
+        expect(localStorage.getItem('another-project')).toBe('keep');
         expect((location as any).reload).toHaveBeenCalled();
         vi.useRealTimers();
     });

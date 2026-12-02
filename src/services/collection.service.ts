@@ -2,8 +2,9 @@ import $ from 'jquery';
 import { Modal } from 'bootstrap';
 import { EchoTalkApp } from '../app';
 import {
-    QaCollection, ImportError, IMPORT_ERROR_MESSAGES, extractTokenFromHash, isImportHash, fetchCollection,
+    QaCollection, ImportError, extractTokenFromHash, isImportHash, fetchCollection,
 } from '../utils/dontapply-import';
+import type { Parameters, TranslationKey } from '../i18n/i18n';
 
 /** A collection as stored in IndexedDB (store `collections`, keyPath `key`). */
 /** Where the empty state sends people; the UTM parameters say which screen the visit came from. */
@@ -102,7 +103,7 @@ export class CollectionService {
         this.pending = null;
         if (!pending) return;
         if (!pending.token) {
-            this.showStatus(IMPORT_ERROR_MESSAGES.bad_token, 'danger');
+            this.showStatus('import.bad_token', 'danger');
             return;
         }
         await this.importWithToken(pending.token);
@@ -117,13 +118,13 @@ export class CollectionService {
     /** Fetches the collection with a one-time token, stores it if new, and starts practice from question 1. */
     public async importWithToken(token: string): Promise<void> {
         this.app.uiService.showPracticeSetup();
-        this.showStatus('Importing your notes from DontApply...', 'info');
+        this.showStatus('collection.importing', 'info');
         let incoming: QaCollection;
         try {
             incoming = await fetchCollection(token);
         } catch (e) {
             const code = e instanceof ImportError ? e.code : 'http_error';
-            this.showStatus(IMPORT_ERROR_MESSAGES[code], 'danger');
+            this.showStatus(`import.${code}`, 'danger');
             return;
         }
         let collection: StoredCollection;
@@ -131,21 +132,21 @@ export class CollectionService {
         try {
             ({ collection, added } = await addOrFind(this.store, incoming));
         } catch {
-            this.showStatus('Could not save the notes on this device.', 'danger');
+            this.showStatus('collection.saveError', 'danger');
             return;
         }
-        const label = added ? `Added "${collection.title}" to your collections.` : `"${collection.title}" is already in your collections.`;
+        const params = { title: collection.title };
         if (this.app.area === 'Practice') {
             // The user started their own practice while the import was running: do not take it over.
-            this.showStatus(`${label} Open "My Q&A Collections" in For You to practice it.`, 'success');
+            this.showStatus(added ? 'collection.addedBusy' : 'collection.existingBusy', 'success', params);
             return;
         }
-        this.showStatus(label, 'success');
+        this.showStatus(added ? 'collection.added' : 'collection.existing', 'success', params);
         try {
             await this.start(collection, 0);
         } catch (e) {
             console.error('Could not start the collection:', e);
-            this.showStatus('The notes were saved, but practice could not start. Open "My Q&A Collections" in For You.', 'warning');
+            this.showStatus('collection.startError', 'warning');
         }
     }
 
@@ -187,13 +188,14 @@ export class CollectionService {
             $('#collectionBanner').addClass('d-none');
             return;
         }
-        $('#collectionProgress').text(`${c.title} - question ${this.index + 1} of ${c.items.length}`);
+        this.app.i18n.bind($('#collectionProgress')[0], 'collection.progress', { title: c.title, current: this.index + 1, total: c.items.length });
         $('#collectionQuestion').text(c.items[this.index].question);
         $('#collectionBanner').removeClass('d-none');
     }
 
     /** Adds the Next-question / Finish button to the session-complete screen while a collection is active. */
     public decorateCompletion(): void {
+        const i18n = this.app.i18n;
         const c = this.active;
         if (!c) return;
         const isLast = this.index >= c.items.length - 1;
@@ -201,14 +203,15 @@ export class CollectionService {
 
         const $newBtn = $('#session-complete-container .btn-secondary').first();
         const $h2 = $('#session-complete-container h2').first();
-        $h2.after($('<p class="text-muted small mb-0"></p>').text(
-            isLast ? 'You finished the whole collection.' : `Question ${this.index + 1} of ${c.items.length} done.`));
+        const status = i18n.html(isLast ? 'collection.done' : 'collection.questionDone', { current: this.index + 1, total: c.items.length });
+        $h2.after(`<p class="text-muted small mb-0">${status}</p>`);
 
         const $next = $('<button type="button" class="btn btn-success btn-lg" id="collectionNextBtn"></button>')
-            .text(isLast ? 'Finish collection' : 'Next question')
+            .html(i18n.html(isLast ? 'collection.finish' : 'collection.next'))
             .on('click', () => (isLast ? this.exit(true) : this.next()));
         $('#restartPracticeBtn').before($next);
-        $newBtn.text('Back to setup').attr('onclick', null).on('click', () => this.exit(true));
+        i18n.bind($newBtn[0], 'collection.back');
+        $newBtn.attr('onclick', null).on('click', () => this.exit(true));
         $('#collectionNextBtn').trigger('focus');
     }
 
@@ -256,19 +259,20 @@ export class CollectionService {
 
     /** Fills and opens the collections list modal. */
     public async showList(): Promise<void> {
+        const i18n = this.app.i18n;
         const $body = $('#collectionsList').empty();
         let all: StoredCollection[] = [];
         try {
             all = await this.store.getAll();
         } catch {
-            $body.append($('<p class="text-danger"></p>').text('Could not load your collections.'));
+            $body.append(`<p class="text-danger">${i18n.html('collection.listError')}</p>`);
         }
         if (all.length === 0) {
             const $link = $('<a target="_blank" rel="noopener"></a>').attr('href', DONTAPPLY_LINK).text('DontApply');
             $body.append($('<p class="text-muted"></p>')
-                .append('No collections yet. In ')
+                .append(i18n.html('collection.emptyBefore') + ' ')
                 .append($link)
-                .append(', open an interview Q and A note and choose "Study in EchoTalk".'));
+                .append(i18n.html('collection.emptyAfter')));
         }
         all.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).forEach(c => {
             const resume = c.progress > 0 && c.progress < c.items.length;
@@ -280,25 +284,24 @@ export class CollectionService {
             const $row = $('<div class="list-group-item d-flex flex-wrap align-items-center gap-2"></div>');
             $row.append($('<div class="flex-grow-1"></div>')
                 .append($('<div class="fw-bold" dir="auto"></div>').text(c.title))
-                .append($('<small class="text-muted"></small>').text(
-                    `${c.items.length} questions${resume ? ` - next: ${c.progress + 1}` : ''}`)));
+                .append(`<small class="text-muted">${i18n.html(resume ? 'collection.countNext' : 'collection.count', { count: c.items.length, next: c.progress + 1 })}</small>`));
             $row.append($('<button type="button" class="btn btn-sm btn-primary"></button>')
-                .text(resume ? 'Continue' : 'Start')
+                .html(i18n.html(resume ? 'common.continue' : 'common.start'))
                 .on('click', () => launch(resume ? c.progress : 0)));
             if (resume) {
                 $row.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>')
-                    .text('From the start').on('click', () => launch(0)));
+                    .html(i18n.html('collection.fromStart')).on('click', () => launch(0)));
             }
-            $row.append($('<button type="button" class="btn btn-sm btn-outline-danger"></button>')
-                .attr('aria-label', `Delete ${c.title}`).text('Delete')
+            const deleteLabel = i18n.attribute('aria-label', 'collection.deleteLabel', { title: c.title });
+            $row.append($(`<button type="button" class="btn btn-sm btn-outline-danger" ${deleteLabel}>${i18n.html('common.delete')}</button>`)
                 .on('click', async () => {
-                    if (!window.confirm(`Delete "${c.title}" from this device?`)) return;
+                    if (!window.confirm(i18n.t('collection.deleteConfirm', { title: c.title }))) return;
                     try {
                         if (this.active?.key === c.key) this.clear();
                         await this.store.remove(c.key);
                     } catch (e) {
                         console.error('Could not delete the collection:', e);
-                        window.alert('Could not delete the collection. Please try again.');
+                        window.alert(i18n.t('collection.deleteError'));
                     }
                     await this.showList();
                 }));
@@ -308,10 +311,10 @@ export class CollectionService {
     }
 
     /** Shows a dismissible status line near the top of the page (plain text only). */
-    public showStatus(message: string, kind: 'info' | 'success' | 'warning' | 'danger'): void {
+    private showStatus(key: TranslationKey, kind: 'info' | 'success' | 'warning' | 'danger', params?: Parameters): void {
         const $box = $('#importStatus');
         $('#importStatusClose').off('click').on('click', () => $box.addClass('d-none'));
         $box.removeClass('d-none alert-info alert-success alert-warning alert-danger').addClass(`alert-${kind}`);
-        $('#importStatusText').text(message);
+        this.app.i18n.bind($('#importStatusText')[0], key, params);
     }
 }

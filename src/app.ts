@@ -20,6 +20,10 @@ import { AiService } from './services/ai.service';
 import { UtilService } from './services/util.service';
 import { CollectionService } from './services/collection.service';
 import { MySentencesService } from './services/my-sentences.service';
+import { I18n } from './i18n/i18n';
+import { UI_LOCALE_KEY } from './config';
+import { MY_SENTENCES_KEY } from './utils/my-sentences';
+import { PROMO_DISMISS_KEY } from './services/promo.service';
 
 /**
  * The main class for the EchoTalk application.
@@ -46,6 +50,7 @@ export class EchoTalkApp {
         spellApiKey: 'shadow_spell_api_key',
         spellCheckerIsAvailable: 'shadow_spell_checker_is_available'
     };
+    public readonly i18n = new I18n();
 
     /** The full sentence being practiced. */
     public sentence: string = '';
@@ -227,12 +232,16 @@ export class EchoTalkApp {
     public async init(): Promise<void> {
         // Remove an import token from the address bar before anything that can fail or wait (database, network).
         this.collectionService.captureLaunchToken();
+        this.i18n.apply();
+        this.bindLocaleControls();
         try {
             const shadowSentence = localStorage.getItem(this.STORAGE_KEYS.sentence) || '';
             if (shadowSentence !== '') {
                 this.uiService.showPracticeSetup();
             }
 
+            const storedLanguage = localStorage.getItem(this.STORAGE_KEYS.lang);
+            if (storedLanguage && Object.hasOwn(this.languageMap, storedLanguage)) this.lang = storedLanguage;
             this.db = await this.dataService.initDB();
             this.samples = await this.dataService.fetchSamples();
 
@@ -262,7 +271,7 @@ export class EchoTalkApp {
             void this.collectionService.runPendingImport();
         } catch (error) {
             console.error("Initialization failed:", error);
-            $('#configArea').html('<div class="alert alert-danger">Failed to initialize the application. Please refresh the page.</div>');
+            $('#configArea').html(`<div class="alert alert-danger">${this.i18n.html('app.initError')}</div>`);
         }
     }
 
@@ -358,7 +367,7 @@ export class EchoTalkApp {
             } catch (error) {
                 // Keep the setup page usable (it is not replaced) and report that nothing started.
                 console.error("Failed to load new language data:", error);
-                window.alert('Could not load the sentence data for that language. Please try again.');
+                window.alert(this.i18n.t('app.retryLanguage'));
                 return false;
             }
         }
@@ -376,6 +385,7 @@ export class EchoTalkApp {
      * Registers the service worker for PWA functionality like offline caching.
      */
     private registerServiceWorker(): void {
+        if (import.meta.env.DEV && import.meta.env.MODE !== 'test') return;
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js').catch(error => {
                 console.error('Service Worker registration failed:', error);
@@ -383,13 +393,42 @@ export class EchoTalkApp {
         }
     }
 
+    private bindLocaleControls(): void {
+        $('[data-ui-locale-toggle]').on('click', () => this.i18n.toggle());
+        $('#uiLocaleSelect').on('change', (event) => {
+            const value = (event.currentTarget as HTMLSelectElement).value;
+            if (value === 'en' || value === 'zh-CN') this.i18n.setLocale(value);
+        });
+    }
+
     /**
-     * Binds all necessary event listeners to UI elements.
-     * This centralizes event handling for the application.
+     * Binds events after the practice data has been loaded.
      */
     private bindEvents(): void {
+        $('#loadVideoBtn').on('click', () => {
+            const container = document.getElementById('videoContainer');
+            if (!container) return;
+            if (!container.querySelector('iframe')) {
+                const player = document.createElement('iframe');
+                player.src = 'https://www.youtube.com/embed/KDpfN0TA4c4?autoplay=1';
+                player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                player.allowFullscreen = true;
+                this.i18n.bind(player, 'page.videoTitle', undefined, 'title');
+                container.append(player);
+            }
+            container.classList.remove('d-none');
+            container.scrollIntoView({ behavior: 'smooth' });
+        });
         $('#startBtn').on('click', () => this.practiceService.startPractice());
-        $('#resetBtn').on('click', () => this.resetApp());
+        $('#resetBtn').on('click', async () => {
+            if (!window.confirm(this.i18n.t('app.resetConfirm'))) return;
+            try {
+                await this.resetApp();
+            } catch (error) {
+                console.error('Could not reset application data:', error);
+                window.alert(this.i18n.t('app.resetError'));
+            }
+        });
         $('#checkBtn').on('click', () => this.practiceService.handleCheckOrNext());
         $('#pauseResumeBtn').on('click', () => this.toggleUserPause());
         $('#userInput').on('keypress', (e: JQuery.KeyPressEvent) => {
@@ -413,24 +452,24 @@ export class EchoTalkApp {
             const sentence = $(e.currentTarget).closest('.accordion-collapse').attr('data-sentence') as string;
             const rec = window.modalRecordings[sentence]?.[Number($(e.currentTarget).attr('data-index'))];
             if (!rec || rec.id === undefined) return;
-            if (!window.confirm('Delete this recording? This cannot be undone.')) return;
+            if (!window.confirm(this.i18n.t('recordings.deleteConfirm'))) return;
             this.audioService.stopAllPlayback();
             try {
                 await this.dataService.deleteRecording(rec.id);
             } catch (err) {
                 console.error('Could not delete the recording:', err);
-                window.alert('Could not delete the recording. Please try again.');
+                window.alert(this.i18n.t('recordings.deleteError'));
             }
             await this.dataService.displayRecordings(sentence);
         });
         $('#deleteAllRecordingsBtn').on('click', async () => {
-            if (!window.confirm('Delete ALL recordings? Your practice history and streak are kept. This cannot be undone.')) return;
+            if (!window.confirm(this.i18n.t('recordings.deleteAllConfirm'))) return;
             this.audioService.stopAllPlayback();
             try {
                 await this.dataService.deleteAllRecordings();
             } catch (err) {
                 console.error('Could not delete the recordings:', err);
-                window.alert('Could not delete the recordings. Please try again.');
+                window.alert(this.i18n.t('recordings.deleteAllError'));
             }
             await this.dataService.displayRecordings('');
         });
@@ -473,7 +512,7 @@ export class EchoTalkApp {
             this.mySentencesService.show();
         });
         $('#saveSentenceBtn').on('click', () => this.mySentencesService.saveFromInput());
-        $('#sentenceInput').on('input', () => $('#saveSentenceMessage').text(''));
+        $('#sentenceInput').on('input', () => this.i18n.bind($('#saveSentenceMessage')[0], null));
         $('#mySentenceForm').on('submit', (e) => {
             e.preventDefault();
             this.mySentencesService.submitForm();
@@ -640,7 +679,7 @@ export class EchoTalkApp {
             this.practiceService.useSample();
         } catch (error) {
             console.error("Failed to load new language data:", error);
-            $('#configArea').html('<div class="alert alert-danger">Failed to load language data. Please refresh the page.</div>');
+            $('#configArea').html(`<div class="alert alert-danger">${this.i18n.html('app.languageError')}</div>`);
         }
     }
 
@@ -709,42 +748,25 @@ export class EchoTalkApp {
 
     /**
      * Performs a hard reset of the application.
-     * It clears all recordings from IndexedDB and all data from localStorage,
-     * then reloads the page to start fresh.
-     * @returns A promise that resolves when the reset is complete.
+     * It clears this application's data and then reloads the page.
      */
-    private resetApp(): Promise<void> {
-        return new Promise((resolve, reject) => {
-            speechSynthesis.cancel();
-            this.audioService.terminateMicrophoneStream();
-            if (!this.db) {
-                localStorage.clear();
-                window.location.reload();
-                return resolve();
-            }
-            const storeNames = Array.from(this.db.objectStoreNames);
-            if (storeNames.length === 0) {
-                localStorage.clear();
-                window.location.reload();
-                return resolve();
-            }
-            const transaction = this.db.transaction(storeNames, 'readwrite');
-            transaction.oncomplete = () => {
-                localStorage.clear();
-                window.location.reload();
-                resolve();
-            };
-            transaction.onerror = (event) => {
-                const error = (event.target as IDBTransaction).error;
-                console.error("Transaction error during reset:", error);
-                localStorage.clear();
-                window.location.reload();
-                reject(error);
-            };
-            storeNames.forEach(storeName => {
-                transaction.objectStore(storeName).clear();
+    private async resetApp(): Promise<void> {
+        speechSynthesis.cancel();
+        this.audioService.terminateMicrophoneStream();
+        const storeNames = this.db ? Array.from(this.db.objectStoreNames) : [];
+        if (storeNames.length > 0) {
+            await new Promise<void>((resolve, reject) => {
+                const transaction = this.db.transaction(storeNames, 'readwrite');
+                transaction.oncomplete = () => resolve();
+                transaction.onabort = () => reject(transaction.error);
+                transaction.onerror = () => reject(transaction.error);
+                storeNames.forEach(name => transaction.objectStore(name).clear());
             });
-        });
+        }
+        const keys = [...Object.values(this.STORAGE_KEYS), 'selectedLevelIndex', 'selectedCategoryIndex', MY_SENTENCES_KEY, UI_LOCALE_KEY];
+        keys.forEach(key => localStorage.removeItem(key));
+        sessionStorage.removeItem(PROMO_DISMISS_KEY);
+        window.location.reload();
     }
 
     /**

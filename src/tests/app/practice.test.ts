@@ -112,6 +112,7 @@ describe('Practice Logic', () => {
         await app.practiceService.startPractice();
 
         const resetAppSpy = vi.spyOn(app as any, 'resetApp');
+        vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
 
         $('#resetBtn').trigger('click');
 
@@ -636,7 +637,7 @@ describe('Practice Logic', () => {
         expect(restartSpy).toHaveBeenCalled();
     });
 
-    it('finishSession: renders the promo block in the session-complete container', async () => {
+    it('finishSession: hides upstream promotions by default', async () => {
         vi.spyOn(app.practiceService as any, 'recordPracticeCompletion')
             .mockResolvedValue({ newStreak: 3, oldStreak: 3 });
         vi.spyOn(app, 'releaseWakeLock').mockResolvedValue();
@@ -647,13 +648,13 @@ describe('Practice Logic', () => {
 
         await app.practiceService.finishSession();
 
-        expect($('#session-complete-container .promo-block[data-promo="end"]').length).toBe(1);
+        expect($('#session-complete-container .promo-block[data-promo="end"]')).toHaveLength(0);
     });
 
-    it('showPracticeSetup: renders the promo block on the setup page', () => {
+    it('showPracticeSetup: hides upstream promotions by default', () => {
         sessionStorage.clear();
         app.uiService.showPracticeSetup();
-        expect($('#promoPre .promo-block[data-promo="pre"]').length).toBe(1);
+        expect($('#promoPre .promo-block[data-promo="pre"]')).toHaveLength(0);
     });
 
 });

@@ -132,8 +132,8 @@ describe('DataService', () => {
         // There should be two accordion items, one for each language.
         expect(practicesList.find('.accordion-item').length).toBe(2);
         // Check if language names are present.
-        expect(practicesList.html()).toContain('English (US) Sentences');
-        expect(practicesList.html()).toContain('Dutch (NL) Sentences');
+        expect(practicesList.text()).toContain('English (US) Sentences');
+        expect(practicesList.text()).toContain('Dutch (NL) Sentences');
     });
 
     describe('Streak Calculation (_calculateStreak)', () => {

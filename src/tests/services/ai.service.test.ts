@@ -57,7 +57,7 @@ describe('AiService', () => {
                 const promptSpy = vi.spyOn(prompts, promptFn as any);
                 const button = document.createElement('button');
                 await (app.aiService as any)[method](button);
-                expect(promptSpy).toHaveBeenCalledWith('test sentence', app.langGeneral);
+                expect(promptSpy).toHaveBeenCalledWith('test sentence', app.langGeneral, 'en');
                 expect(app.utilService.copyTextToClipboard).toHaveBeenCalled();
                 expect(app.uiService.showCopySuccessFeedback).toHaveBeenCalled();
             });
@@ -133,8 +133,8 @@ describe('AiService', () => {
 
     describe('prepareForAIAnalysis', () => {
         it('should call copyAIPrompt and downloadUserAudio', async () => {
-            const copySpy = vi.spyOn(app.aiService as any, 'copyAIPrompt').mockResolvedValue(undefined);
-            const downloadSpy = vi.spyOn(app.aiService as any, 'downloadUserAudio').mockImplementation(() => {});
+            const copySpy = vi.spyOn(app.aiService as any, 'copyAIPrompt').mockResolvedValue(true);
+            const downloadSpy = vi.spyOn(app.aiService as any, 'downloadUserAudio').mockReturnValue(true);
             const element = $('.pronunciation-check')[0];
             await app.aiService.prepareForAIAnalysis(element);
             expect(copySpy).toHaveBeenCalled();

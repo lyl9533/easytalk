@@ -67,7 +67,7 @@ export class AudioService {
             return;
         }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            $('#feedback-text').html('<div class="incorrect">Your browser does not support audio recording.</div>');
+            $('#feedback-text').html(`<div class="incorrect">${this.app.i18n.html('practice.audioUnsupported')}</div>`);
             console.error("Audio recording is not supported.");
             return;
         }
@@ -97,7 +97,7 @@ export class AudioService {
             };
         } catch (err) {
             console.error('Error accessing microphone:', err);
-            $('#feedback-text').html('<div class="incorrect">Could not access microphone. Please grant permission.</div>');
+            $('#feedback-text').html(`<div class="incorrect">${this.app.i18n.html('practice.micDenied')}</div>`);
             this.app.isRecordingEnabled = false;
             $('#recordToggle').prop('checked', false);
         }
@@ -130,7 +130,7 @@ export class AudioService {
     public async startRecording(): Promise<void> {
         if (this.mediaRecorder && this.mediaRecorder.state === 'inactive') {
             this.mediaRecorder.start();
-            $('#feedback-text').html('Speak aloud...').addClass('recording-text-indicator');
+            $('#feedback-text').html(this.app.i18n.html('practice.speak')).addClass('recording-text-indicator');
             this.monitorAudioLevel();
         }
     }
@@ -164,7 +164,7 @@ export class AudioService {
             visualizerElement.style.height = `0vh`;
         }
         this.visualizerActive = false;
-        $('#feedback-text').html('').removeClass('recording-text-indicator');
+        $('#feedback-text').empty().removeClass('recording-text-indicator');
         return new Promise(resolve => {
             // A recorder paused by the manual pause button must also be stopped (and saved) normally.
             if (this.mediaRecorder && (this.mediaRecorder.state === 'recording' || this.mediaRecorder.state === 'paused')) {

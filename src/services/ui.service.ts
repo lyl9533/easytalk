@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { EchoTalkApp } from '../app';
 import { escapeHtml } from '../utils/html';
 import { renderPromo } from './promo.service';
+import { ENABLE_PROMOTIONS } from '../config';
 
 /**
  * Manages all User Interface (UI) related operations, such as showing pages,
@@ -50,7 +51,7 @@ export class UiService {
         $(`#area${key}`).removeClass('d-none');
         $(`#nav${key}`).addClass('active');
 
-        if (key === 'PrePractice') {
+        if (ENABLE_PROMOTIONS && key === 'PrePractice') {
             renderPromo(document.getElementById('promoPre'), 'pre');
         }
 
@@ -78,7 +79,9 @@ export class UiService {
         const $levelSelect = $('#levelSelect');
         $levelSelect.empty();
         this.app.samples.levels.forEach((level, index) => {
-            $levelSelect.append(`<option value="${index}">${level.name}</option>`);
+            const option = new Option('', String(index));
+            this.app.i18n.bindName(option, 'sample', level.name);
+            $levelSelect.append(option);
         });
 
         const defaultLevelIndex = this.app.samples.levels.findIndex(l => l.name === this.app.defaultLevelName);
@@ -101,7 +104,9 @@ export class UiService {
         const $languageSelects = $('#languageSelect, #headerLanguageSelect');
         $languageSelects.empty();
         for (const [code, name] of Object.entries(this.app.languageMap)) {
-            $languageSelects.append(`<option value="${code}">${name}</option>`);
+            const option = new Option('', code);
+            this.app.i18n.bindName(option, 'language', code, name);
+            $languageSelects.append(option);
         }
         $languageSelects.val(this.app.lang);
     }
@@ -111,16 +116,21 @@ export class UiService {
      */
     public updateLanguageUI() {
         this.app.updateLanguageGeneral();
-        $('.current-language-general-name').text(this.app.langGeneral);
+        this.updateLanguageNames();
         $('#languageSelect, #headerLanguageSelect').val(this.app.lang);
-        $('.practicing-languages-count').text(Object.keys(this.app.languageMap).length);
+    }
+
+    private updateLanguageNames(): void {
+        for (const element of document.querySelectorAll('.current-language-general-name')) {
+            this.app.i18n.bindName(element, 'language', this.app.lang, this.app.langGeneral);
+        }
     }
 
     /**
      * Displays a modal to warn the user about potential TTS issues.
      */
     public showTTSWarning(): void {
-        $('.current-language-general-name').text(this.app.langGeneral);
+        this.updateLanguageNames();
         const modalElement = document.getElementById('ttsWarningModal');
         if (modalElement) {
             const modal = Modal.getOrCreateInstance(modalElement);
@@ -138,9 +148,11 @@ export class UiService {
         localStorage.setItem('selectedLevelIndex', selectedLevelIndex.toString());
 
         $categorySelect.empty();
-        const categories = this.app.samples.levels[selectedLevelIndex].categories;
+        const categories = this.app.samples.levels[selectedLevelIndex]?.categories ?? [];
         categories.forEach((category, index) => {
-            $categorySelect.append(`<option value="${index}">${category.name} (${category.sentences.length})</option>`);
+            const option = new Option('', String(index));
+            this.app.i18n.bindName(option, 'sample', category.name, category.name, category.sentences.length);
+            $categorySelect.append(option);
         });
 
         const defaultCategoryIndex = categories.findIndex(c => c.name === this.app.defaultCategoryName);
@@ -163,7 +175,9 @@ export class UiService {
         if ($repsSelect.find('option').length > 0) {
             return;
         }
-        $repsSelect.append(`<option value="0">🔁 Auto (recommended)</option>`);
+        const autoOption = new Option('', '0');
+        this.app.i18n.bind(autoOption, 'practice.autoReps');
+        $repsSelect.append(autoOption);
         for (let i = 1; i <= 20; i++) {
             if ([1, 2, 3, 5, 10, 20].includes(i)) {
                 $repsSelect.append(`<option value="${i}">${i}</option>`);
@@ -210,6 +224,8 @@ export class UiService {
      * It shows or hides the user input field and adjusts button text and behavior.
      */
     public setupPracticeUI(): void {
+        const i18n = this.app.i18n;
+        const instruction = $('#instructionText').show()[0];
         const userInputGroup = $('#userInput').parent();
         const checkBtn = $('#checkBtn');
 
@@ -218,30 +234,36 @@ export class UiService {
         $('#pauseResumeBtn').toggleClass('d-none', this.app.practiceMode !== 'auto-skip');
 
         if (this.app.practiceMode === 'check') {
-            $('#instructionText').text('Now it’s your turn. Tap the mic icon on your keyboard and speak the word.').show();
+            i18n.bind(instruction, 'practice.checkInstructions');
             userInputGroup.show();
             $('#userInput').trigger('focus');
-            checkBtn.text('Check/Skip').show();
+            i18n.bind(checkBtn.show()[0], 'page.checkSkip');
+            i18n.bind(checkBtn[0], 'page.checkSkipLabel', undefined, 'aria-label');
         } else if (this.app.practiceMode === 'auto-skip') {
-            $('#instructionText').text('Listen and repeat. The next phrase will play automatically.').show();
+            i18n.bind(instruction, 'practice.autoInstructions');
             userInputGroup.hide();
-            checkBtn.html('<i class="bi bi-hourglass-split"></i> Auto-advancing...').show();
+            i18n.bind(checkBtn[0], null);
+            checkBtn.html(`<i class="bi bi-hourglass-split"></i> ${i18n.html('practice.autoAdvancing')}`).show();
+            i18n.bind(checkBtn[0], 'practice.autoAdvancing', undefined, 'aria-label');
             checkBtn.addClass('auto-skip-progress');
             checkBtn.removeClass('loading');
             checkBtn.css('animation-duration', '');
         } else { // 'skip' mode
-            $('#instructionText').text('Listen, repeat to yourself, then click "Next Step".').show();
+            i18n.bind(instruction, 'practice.skipInstructions');
             userInputGroup.hide();
-            checkBtn.html('<i class="bi bi-skip-forward-fill"></i> Next Step').show();
+            i18n.bind(checkBtn[0], null);
+            checkBtn.html(`<i class="bi bi-skip-forward-fill"></i> ${i18n.html('practice.next')}`).show();
+            i18n.bind(checkBtn[0], 'practice.next', undefined, 'aria-label');
         }
     }
 
     /** Syncs the Pause/Resume button label and state with the manual pause flag. */
     public updatePauseButton(): void {
         const paused = this.app.autoSkipUserPaused;
+        const key = paused ? 'practice.resume' : 'page.pause';
         $('#pauseResumeBtn')
-            .html(paused ? '<i class="bi bi-play-fill"></i> Resume' : '<i class="bi bi-pause-fill"></i> Pause');
-        $('#pauseStatus').text(paused ? 'Paused' : '');
+            .html(`<i class="bi bi-${paused ? 'play' : 'pause'}-fill"></i> ${this.app.i18n.html(key)}`);
+        this.app.i18n.bind($('#pauseStatus')[0], paused ? 'practice.paused' : null);
     }
 
     /**
@@ -252,7 +274,7 @@ export class UiService {
         const word = $(element).text().trim().replace(/[.,!?;:"'(){}[\]]/g, '');
         if (!word) return;
 
-        $('#wordActionsModalLabel').text(`Word: ${word}`);
+        this.app.i18n.bind($('#wordActionsModalLabel')[0], 'practice.word', { word });
 
         $('#playWordBtn').off('click').on('click', () => {
             this.app.audioService.speak(word, null, 0.7, this.app.lang);
@@ -316,7 +338,7 @@ export class UiService {
         `);
             newWin.document.close();
         } else {
-            alert("Popup blocked! Please allow popups for this site.");
+            alert(this.app.i18n.t('common.popupBlocked'));
         }
     }
 
@@ -329,10 +351,11 @@ export class UiService {
     public showCopySuccessFeedback(element: HTMLElement, url: string): void {
         const $element = $(element);
         const originalHtml = $element.html();
-        $element.html('<i class="bi bi-check-lg"></i> Copied!');
+        $element.html(`<i class="bi bi-check-lg"></i> ${this.app.i18n.html('common.copied')}`);
         $element.prop('disabled', true);
         setTimeout(() => {
             $element.html(originalHtml);
+            this.app.i18n.apply();
             $element.prop('disabled', false);
         }, 2000);
 

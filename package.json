@@ -1,21 +1,22 @@
 {
-  "name": "echotalk",
+  "name": "easytalk",
   "version": "1.0.0",
   "description": "A browser-based language training app using Shadowing technique with sentence segmentation, audio recording, and user review features.",
   "author": "AliSol <alisolphp@gmail.com> (https://alisol.ir)",
-  "homepage": "https://alisol.ir/Projects/EchoTalk/",
+  "homepage": "https://lyl9533.github.io/easytalk/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alisolphp/EchoTalk.git"
+    "url": "https://github.com/lyl9533/easytalk.git"
   },
   "keywords": [
     "language learning",
     "speech recognition",
     "browser app",
     "audio training",
-    "EchoTalk"
+    "shadowing"
   ],
   "license": "MIT",
+  "engines": { "node": "24.x" },
   "type": "module",
   "main": "index.js",
   "scripts": {

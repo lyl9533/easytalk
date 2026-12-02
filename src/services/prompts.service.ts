@@ -1,11 +1,18 @@
+import { APP_NAME } from '../config';
+import type { UiLocale } from '../i18n/i18n';
+
+function outputLanguage(langGeneral: string, locale: UiLocale): string {
+    return locale === 'zh-CN' ? 'Simplified Chinese (简体中文)' : `the language I feel most comfortable with (probably it's not ${langGeneral})`;
+}
+
 // This file centralizes the generation of prompts for AI services
 // to keep the main service logic clean and reduce the size of the main bundle.
 
-export const getTranslatePrompt = (sentence: string, langGeneral: string): string => {
+export const getTranslatePrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are a professional, patient, and encouraging language teacher.
 Your role is not just to translate but to guide me like a personal mentor, helping me deeply understand and *remember* every element of the given sentence.
 Imagine you are teaching me in a one-on-one lesson where clarity, memory retention, and motivation matter most.
-Task: Please translate the following sentence into the language I feel most comfortable with.
+Task: Please translate the following sentence into ${outputLanguage(langGeneral, locale)}.
 But don’t stop at translation — teach me step by step in a way that makes the sentence unforgettable.
 When crafting your output, follow these steps:
 
@@ -17,13 +24,13 @@ When crafting your output, follow these steps:
 6. Summary in Plain Words: Rephrase the whole sentence in simpler, everyday language so I can fully grasp its meaning and usage.
 7. Active Recall Practice: End with an interactive element — e.g., a quiz-style question, a short fill-in-the-blank, or asking me to re-express the idea in my own words.
 8. Motivation & Encouragement: Wrap up warmly, motivating me to keep practicing.
-Specifically, encourage me to continue shadowing practice in the EchoTalk app to strengthen fluency and confidence.
-9. Language of Output: Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
+Specifically, encourage me to continue shadowing practice in the ${APP_NAME} app to strengthen fluency and confidence.
+9. Language of Output: Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
 Sentence:
 "${sentence}"`;
 };
 
-export const getGrammarAnalysisPrompt = (sentence: string, langGeneral: string): string => {
+export const getGrammarAnalysisPrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are a meticulous and clear grammar instructor.
 Your task is to dissect the following sentence grammatically for a language learner.
 Avoid overly technical jargon and explain everything in a simple, intuitive way.
@@ -34,14 +41,14 @@ For the sentence below, provide the following breakdown:
 Explain why this tense is used here.
 4.  **Key Grammar Concepts:** Point out 1-2 important grammar rules or concepts demonstrated in this sentence that a learner should pay attention to (e.g., use of articles, phrasal verbs, clauses).
 5. Motivation & Encouragement: Wrap up warmly, motivating me to keep practicing.
-Specifically, encourage me to continue shadowing practice in the EchoTalk app to strengthen fluency and confidence.
-6. Language of Output: Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
-Present your analysis in a clear, organized format. All explanations should be in the language I am most comfortable with to ensure full understanding.
+Specifically, encourage me to continue shadowing practice in the ${APP_NAME} app to strengthen fluency and confidence.
+6. Language of Output: Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
+Present your analysis in a clear, organized format. All explanations should be in ${outputLanguage(langGeneral, locale)} to ensure full understanding.
 Sentence:
 "${sentence}"`;
 };
 
-export const getVocabularyExpansionPrompt = (sentence: string, langGeneral: string): string => {
+export const getVocabularyExpansionPrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are a helpful vocabulary coach.
 Your goal is to help me expand my vocabulary based on the key words in the sentence provided.
 For the sentence below, please perform the following steps:
@@ -52,14 +59,14 @@ For the sentence below, please perform the following steps:
     * **Antonyms:** List 1-2 antonyms (words with the opposite meaning), if applicable.
     * **Example Sentence:** Provide a new, simple sentence using the key word to show its context.
 3. Motivation & Encouragement: Wrap up warmly, motivating me to keep practicing.
-Specifically, encourage me to continue shadowing practice in the EchoTalk app to strengthen fluency and confidence.
-4. Language of Output: Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
-Please format the output clearly for easy learning. All explanations should be in the language I am most comfortable with.
+Specifically, encourage me to continue shadowing practice in the ${APP_NAME} app to strengthen fluency and confidence.
+4. Language of Output: Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
+Please format the output clearly for easy learning. All explanations should be in ${outputLanguage(langGeneral, locale)}.
 Sentence:
 "${sentence}"`;
 };
 
-export const getContextNuancePrompt = (sentence: string, langGeneral: string): string => {
+export const getContextNuancePrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are a cultural and linguistic expert.
 Your task is to help me understand the subtle nuances and appropriate context for using the following sentence.
 Please analyze the sentence and answer these questions:
@@ -72,15 +79,15 @@ Please analyze the sentence and answer these questions:
 4.  **Idioms or Expressions:** Does the sentence contain any idioms, phrasal verbs, or common expressions?
 If so, explain what they mean.
 5. Motivation & Encouragement: Wrap up warmly, motivating me to keep practicing.
-Specifically, encourage me to continue shadowing practice in the EchoTalk app to strengthen fluency and confidence.
-6. Language of Output: Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
-Provide your analysis in the language I am most comfortable with.
+Specifically, encourage me to continue shadowing practice in the ${APP_NAME} app to strengthen fluency and confidence.
+6. Language of Output: Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
+Provide your analysis in ${outputLanguage(langGeneral, locale)}.
 
 Sentence:
 "${sentence}"`;
 };
 
-export const getCreativePracticePrompt = (sentence: string, langGeneral: string): string => {
+export const getCreativePracticePrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are a creative writing partner for a language learner.
 Your goal is to help me practice using the grammar and vocabulary from a sentence I've learned.
 Based on the sentence below, please do the following:
@@ -90,15 +97,15 @@ Based on the sentence below, please do the following:
 4.  **Fill in the Blank:** Provide a short "fill-in-the-blank" exercise based on a key word or phrase from the sentence for me to complete.
 # IMPORTANT:
 - Motivation & Encouragement: Wrap up warmly, motivating me to keep practicing.
-Specifically, encourage me to continue shadowing practice in the EchoTalk app to strengthen fluency and confidence.
-- Language of Output: Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
-Present everything in a fun, encouraging way, and provide all instructions in the language I am most comfortable with.
+Specifically, encourage me to continue shadowing practice in the ${APP_NAME} app to strengthen fluency and confidence.
+- Language of Output: Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
+Present everything in a fun, encouraging way, and provide all instructions in ${outputLanguage(langGeneral, locale)}.
 
 Sentence:
 "${sentence}"`;
 };
 
-export const getPronunciationAnalysisPrompt = (sentence: string, langGeneral: string): string => {
+export const getPronunciationAnalysisPrompt = (sentence: string, langGeneral: string, locale: UiLocale = 'en'): string => {
     return `You are an AI language model. Your task is to analyze pronunciation and fluency in the attached audio file.
 IMPORTANT:
 - If you cannot actually analyze the user's audio for pronunciation or fluency, respond honestly with exactly:
@@ -115,8 +122,8 @@ Analysis instructions:
    * If a word has issues, clearly explain the error (e.g., vowel sound, stress, intonation) and give practical correction tips.
 3. **Fluency Score (1-10):** Evaluate how fluent and natural the speech sounds.
 4. **General Recommendations:** Provide guidance for improving pronunciation of this sentence.
-5. **Motivation:** Encourage the user to continue practicing with EchoTalk to improve speaking skills.
-6. **Language of Output:** Present all section titles and explanations in the language I feel most comfortable with (probably it's not ${langGeneral}), so the learning experience feels natural, supportive, and personal.
+5. **Motivation:** Encourage the user to continue practicing with ${APP_NAME} to improve speaking skills.
+6. **Language of Output:** Present all section titles and explanations in ${outputLanguage(langGeneral, locale)}, so the learning experience feels natural, supportive, and personal.
 If no audio file is attached, respond ONLY with this exact message:
-"Please download your recorded audio for "${sentence}" sentence from the EchoTalk app and send it to me as an attachment for analysis."`;
+"Please download your recorded audio for "${sentence}" sentence from the ${APP_NAME} app and send it to me as an attachment for analysis."`;
 };

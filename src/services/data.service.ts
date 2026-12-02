@@ -55,7 +55,7 @@ export class DataService {
                 // Let a newer version of the app, opened in another tab, upgrade the database instead of being blocked by this one.
                 db.onversionchange = () => {
                     db.close();
-                    $('#dbBlockedNotice').text('EchoTalk was updated in another tab. Please reload this page.').removeClass('d-none');
+                    this.app.i18n.bind($('#dbBlockedNotice').removeClass('d-none')[0], 'app.dbVersion');
                 };
                 $('#dbBlockedNotice').addClass('d-none');
                 resolve(db);
@@ -115,13 +115,14 @@ export class DataService {
         });
         window.modalRecordings = grouped;
 
+        const i18n = this.app.i18n;
         const $list = $('#recordingsList');
         $list.empty();
 
         $('#deleteAllRecordingsBtn, #recordingsFooterNote').toggleClass('d-none', allRecords.length === 0);
 
         if (Object.keys(grouped).length === 0) {
-            $list.html('<p class="text-center text-muted">No recordings found yet. Enable "Record my voice" and start practicing!</p>');
+            $list.html(`<p class="text-center text-muted">${i18n.html('page.noRecordings')}</p>`);
         } else {
             const sortedSentences = Object.keys(grouped).sort((a, b) => {
                 const lastA = Math.max(...grouped[a].map(r => r.timestamp?.getTime() || 0));
@@ -142,8 +143,8 @@ export class DataService {
                             <div class="w-100 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center">
                                <span class="fw-bold mb-1 mb-sm-0">${escapeHtml(truncated)}</span>
                                 <div class="d-flex align-items-center">
-                                    <span class="badge bg-secondary me-2">${count} recording${count > 1 ? 's' : ''}</span>
-                                    <small class="text-muted">${lastRecTime.toLocaleString()}</small>
+                                    <span class="badge bg-secondary me-2">${i18n.html(count === 1 ? 'recordings.countOne' : 'recordings.countMany', { count })}</span>
+                                    <small class="text-muted">${i18n.dateHtml(new Date(lastRecTime))}</small>
                                 </div>
                             </div>
                      </button>
@@ -154,41 +155,41 @@ export class DataService {
                                ${recordings.map((rec, index) => `
                                     <li class="list-group-item">
                                         <div class="d-flex justify-content-between align-items-center flex-wrap">
-                                            <span class="mb-2 mb-md-0">Recording from ${rec.timestamp?.toLocaleString() || 'an old date'}</span>
+                                            <span class="mb-2 mb-md-0">${i18n.html('recordings.from')} ${i18n.dateHtml(new Date(rec.timestamp))}</span>
                                             <div class="row g-2 justify-content-center">
                                                 <div class="col-6 col-md-auto">
-                                                    <button class="btn btn-sm btn-success play-bot-audio w-100" data-sentence="${escapeHtml(sentence)}" data-lang="${rec.lang}">
-                                                        <i class="bi bi-robot"></i> Play Bot
+                                                    <button class="btn btn-sm btn-success play-bot-audio w-100" data-sentence="${escapeHtml(sentence)}" data-lang="${escapeHtml(rec.lang)}">
+                                                        <i class="bi bi-robot"></i> ${i18n.html('recordings.playBot')}
                                                     </button>
                                                 </div>
                                                 <div class="col-6 col-md-auto">
                                                     <button class="btn btn-sm btn-primary play-user-audio w-100" data-sentence="${escapeHtml(sentence)}" data-index="${index}">
-                                                        <i class="bi bi-person-fill"></i> Play Mine
+                                                        <i class="bi bi-person-fill"></i> ${i18n.html('recordings.playMine')}
                                                     </button>
                                                 </div>
                                                 ${rec.id !== undefined ? `
                                                 <div class="col-6 col-md-auto">
-                                                    <button type="button" class="btn btn-sm btn-outline-danger delete-recording w-100" data-index="${index}" aria-label="Delete the recording from ${rec.timestamp?.toLocaleString() || 'an old date'}">
-                                                        <i class="bi bi-trash"></i> Delete
+                                                    <button type="button" class="btn btn-sm btn-outline-danger delete-recording w-100" data-index="${index}" ${i18n.attribute('aria-label', 'recordings.deleteLabel', { count: index + 1 })}>
+                                                        <i class="bi bi-trash"></i> ${i18n.html('common.delete')}
                                                     </button>
                                                 </div>` : ''}
                                                 ${rec.lang === 'en-US' && this.app.spellCheckerIsAvailable ?
                                                 `
                                                     <div class="col-6 col-md-auto">
-                                                        <button class="btn btn-sm btn-info check-accuracy-btn w-100" data-sentence="${escapeHtml(sentence)}" data-index="${index}" title="Check pronunciation accuracy">
-                                                            <i class="bi bi-magic"></i> Fast <span class="text-nowrap">AI Analyze</span>
+                                                        <button class="btn btn-sm btn-info check-accuracy-btn w-100" data-sentence="${escapeHtml(sentence)}" data-index="${index}" ${i18n.attribute('title', 'recordings.aiTitle')}>
+                                                            <i class="bi bi-magic"></i> ${i18n.html('recordings.fastAi')}
                                                         </button>
                                                     </div>
                                                     <div class="col-6 col-md-auto">
-                                                        <button class="btn btn-sm btn-warning prepare-for-ai w-100" title="Prepare file and prompt for analysis by AI" data-sentence="${escapeHtml(sentence)}" data-index="${index}">
-                                                            <i class="bi bi-magic"></i> Full <span class="text-nowrap">AI Analyze</span>
+                                                        <button class="btn btn-sm btn-warning prepare-for-ai w-100" ${i18n.attribute('title', 'recordings.aiPrepare')} data-sentence="${escapeHtml(sentence)}" data-index="${index}">
+                                                            <i class="bi bi-magic"></i> ${i18n.html('recordings.fullAi')}
                                                         </button>
                                                     </div>
                                                 ` : 
                                                 `
                                                     <div class="col-12 col-md-auto">
-                                                        <button class="btn btn-sm btn-warning prepare-for-ai w-100" title="Prepare file and prompt for analysis by AI" data-sentence="${escapeHtml(sentence)}" data-index="${index}">
-                                                            <i class="bi bi-magic"></i> Comprehensive <span class="text-nowrap">AI Analyze</span>
+                                                        <button class="btn btn-sm btn-warning prepare-for-ai w-100" ${i18n.attribute('title', 'recordings.aiPrepare')} data-sentence="${escapeHtml(sentence)}" data-index="${index}">
+                                                            <i class="bi bi-magic"></i> ${i18n.html('recordings.comprehensiveAi')}
                                                         </button>
                                                     </div>
                                                 `
@@ -255,6 +256,7 @@ export class DataService {
      * and displays it in the practices modal.
      */
     public async displayPractices(): Promise<void> {
+        const i18n = this.app.i18n;
         const transaction = this.app.db.transaction(['practices'], 'readonly');
         const store = transaction.objectStore('practices');
         const request = store.getAll();
@@ -265,7 +267,7 @@ export class DataService {
             $practicesList.empty();
 
             if (practices.length === 0) {
-                $practicesList.html('<p class="text-center text-muted">No practices recorded yet. Start a session to see your progress!</p>');
+                $practicesList.html(`<p class="text-center text-muted">${i18n.html('history.empty')}</p>`);
             } else {
                 const groupedByLang: Record<string, Practice[]> = practices.reduce((acc, p) => {
                     (acc[p.lang] = acc[p.lang] || []).push(p);
@@ -292,14 +294,14 @@ export class DataService {
                             <div class="accordion-item">
                                 <h2 class="accordion-header" id="heading-${uniqueId}">
                                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-${uniqueId}" aria-expanded="false">
-                                        ${langName} Sentences
+                                        ${i18n.nameHtml('language', lang, langName)}${i18n.html('history.languageSuffix')}
                                     </button>
                                 </h2>
                                 <div id="collapse-${uniqueId}" class="accordion-collapse collapse" data-bs-parent="#${accordionId}">
                                     <div class="accordion-body">`;
                         practicesForLang.forEach(p => {
-                            const lastPracticedDate = p.practiceHistory && p.practiceHistory.length > 0 ? p.practiceHistory[p.practiceHistory.length - 1] : 'Never';
-                            const formattedDate = lastPracticedDate !== 'Never' ? lastPracticedDate.toLocaleString() : lastPracticedDate;
+                            const lastPracticedDate = p.practiceHistory?.at(-1);
+                            const formattedDate = lastPracticedDate ? i18n.dateHtml(new Date(lastPracticedDate)) : i18n.html('history.never');
                             const truncatedSentence = this.app.utilService.truncateSentence(p.sentence);
                             const sentenceAttr = escapeHtml(p.sentence);
                             accordionHtml += `
@@ -309,13 +311,13 @@ export class DataService {
                                             <div class="flex-grow-1 me-3">
                                                 <p class="card-title fw-bold mb-1">"${escapeHtml(truncatedSentence)}"</p>
                                                 <p class="card-text mb-1">
-                                                    <span class="badge bg-info">Practiced: <strong>${p.count}</strong> time(s)</span>
+                                                    <span class="badge bg-info">${i18n.html('history.count', { count: p.count })}</span>
                                                 </p>
-                                                <p class="card-text mb-0"><small class="text-muted">Last practiced: ${formattedDate}</small></p>
+                                                <p class="card-text mb-0"><small class="text-muted">${i18n.html('history.last')} ${formattedDate}</small></p>
                                             </div>
                                             <div class="flex-shrink-0">
-                                                <button class="btn btn-sm btn-primary practice-this-sentence-btn" data-sentence="${sentenceAttr}" data-lang="${p.lang}" title="Practice this sentence">
-                                                    <i class="bi bi-play-circle-fill"></i> <span class="d-none d-sm-inline">Practice</span>
+                                                <button class="btn btn-sm btn-primary practice-this-sentence-btn" data-sentence="${sentenceAttr}" data-lang="${escapeHtml(p.lang)}" ${i18n.attribute('title', 'history.practiceLabel')}>
+                                                    <i class="bi bi-play-circle-fill"></i> <span class="d-none d-sm-inline">${i18n.html('page.practice')}</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -338,8 +340,8 @@ export class DataService {
                         return lastB - lastA;
                     });
                     practices.forEach(p => {
-                        const lastPracticedDate = p.practiceHistory && p.practiceHistory.length > 0 ? p.practiceHistory[p.practiceHistory.length - 1] : 'Never';
-                        const formattedDate = lastPracticedDate !== 'Never' ? lastPracticedDate.toLocaleString() : lastPracticedDate;
+                        const lastPracticedDate = p.practiceHistory?.at(-1);
+                        const formattedDate = lastPracticedDate ? i18n.dateHtml(new Date(lastPracticedDate)) : i18n.html('history.never');
                         const truncatedSentence = this.app.utilService.truncateSentence(p.sentence);
                         const sentenceAttr = escapeHtml(p.sentence);
                         const practiceHTML = `
@@ -349,13 +351,13 @@ export class DataService {
                                         <div class="flex-grow-1 me-3">
                                             <p class="card-title fw-bold mb-1">"${escapeHtml(truncatedSentence)}"</p>
                                             <p class="card-text mb-1">
-                                                <span class="badge bg-info">Practiced: <strong>${p.count}</strong> time(s)</span>
+                                                <span class="badge bg-info">${i18n.html('history.count', { count: p.count })}</span>
                                             </p>
-                                            <p class="card-text mb-0"><small class="text-muted">Last practiced: ${formattedDate}</small></p>
+                                            <p class="card-text mb-0"><small class="text-muted">${i18n.html('history.last')} ${formattedDate}</small></p>
                                         </div>
                                         <div class="flex-shrink-0">
-                                            <button class="btn btn-sm btn-primary practice-this-sentence-btn" data-sentence="${sentenceAttr}" data-lang="${p.lang}" title="Practice this sentence">
-                                                <i class="bi bi-play-circle-fill"></i> <span class="d-none d-sm-inline">Practice</span>
+                                            <button class="btn btn-sm btn-primary practice-this-sentence-btn" data-sentence="${sentenceAttr}" data-lang="${escapeHtml(p.lang)}" ${i18n.attribute('title', 'history.practiceLabel')}>
+                                                <i class="bi bi-play-circle-fill"></i> <span class="d-none d-sm-inline">${i18n.html('page.practice')}</span>
                                             </button>
                                         </div>
                                     </div>
@@ -372,7 +374,7 @@ export class DataService {
 
         request.onerror = (event) => {
             console.error('Error fetching practices:', (event.target as IDBRequest).error);
-            $('#practicesList').html('<p class="text-center text-danger">Could not load practices.</p>');
+            $('#practicesList').html(`<p class="text-center text-danger">${i18n.html('history.error')}</p>`);
         };
     }
 
@@ -461,33 +463,28 @@ export class DataService {
             $('#streakSentences').text(totalSentences);
             $('#streakPractices').text(totalPractices);
 
+            const i18n = this.app.i18n;
             const isFirstVisit = totalSentences === 0 && totalPractices === 0;
             const myStreakModalLabel = $('#myStreakModalLabel');
             const motivationalTextEl = $('#streak-motivational-text');
             if (isFirstVisit) {
-                myStreakModalLabel.text("Welcome!");
-                motivationalTextEl.text("Ready to build your streak? Complete your first practice session today!");
+                i18n.bind(myStreakModalLabel[0], 'streak.welcome');
+                i18n.bind(motivationalTextEl[0], 'streak.first');
             } else {
                 if(currentStreak > 0){
-                    myStreakModalLabel.text("Congratulations!");
+                    i18n.bind(myStreakModalLabel[0], 'page.congratulations');
                     const messages = [
-                        "You're on a roll! Keep up the amazing work.",
-                        "Consistency is key. You're doing great!",
-                        "Another day, another step towards mastery.",
-                        "Look at you go! Your dedication is paying off."
-                    ];
+                        'page.streakMotivation', 'streak.continued', 'streak.anotherDay', 'streak.payingOff',
+                    ] as const;
                     const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-                    motivationalTextEl.text(randomMessage);
+                    i18n.bind(motivationalTextEl[0], randomMessage);
                 } else {
-                    myStreakModalLabel.text("Welcome Back!");
+                    i18n.bind(myStreakModalLabel[0], 'streak.welcomeBack');
                     const messages = [
-                        "Every master was once a beginner. Let's start a new streak today!",
-                        "Don't worry about yesterday. Today is a new opportunity to learn.",
-                        "The best time to start again is now. Let's do this!",
-                        "Falling down is part of learning. What matters is getting back up."
-                    ];
+                        'streak.restart', 'streak.opportunity', 'streak.startNow', 'streak.keepGoing',
+                    ] as const;
                     const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-                    motivationalTextEl.text(randomMessage);
+                    i18n.bind(motivationalTextEl[0], randomMessage);
                 }
             }
 
@@ -497,17 +494,13 @@ export class DataService {
             todayForCalendar.setHours(0, 0, 0, 0);
             const daysToShow = [-2, -1, 0, 1, 2];
 
-            const dayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-
             daysToShow.forEach(offset => {
                 const date = new Date(todayForCalendar);
                 date.setDate(date.getDate() + offset);
                 const dateStr = date.toISOString().split('T')[0];
 
-                let dayLabel;
-                if (offset === 0) dayLabel = 'Today';
-                else if (offset === -1) dayLabel = 'Yesterday';
-                else dayLabel = dayFormatter.format(date);
+                const dayLabel = offset === 0 ? i18n.html('streak.today')
+                    : offset === -1 ? i18n.html('streak.yesterday') : i18n.dateHtml(date, 'weekday');
 
                 let circleClass = 'bg-dark bi bi-hourglass-top';
                 let circleContent = '';

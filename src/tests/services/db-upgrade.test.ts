@@ -16,7 +16,7 @@ describe('IndexedDB open handling', () => {
         const p = app.dataService.initDB();
         request.onblocked();
         expect($('#dbBlockedNotice').hasClass('d-none')).toBe(false);
-        expect($('#dbBlockedNotice').text()).toContain('close every other EchoTalk tab');
+        expect($('#dbBlockedNotice').text()).toContain('close every other EasyTalk tab');
         const db: any = { close: vi.fn() };
         request.onsuccess({ target: { result: db } });
         expect(await p).toBe(db);

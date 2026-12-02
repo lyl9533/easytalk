@@ -25,15 +25,6 @@ export type SaveResult =
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
-export const SAVE_ERROR_MESSAGES: Record<SaveError, string> = {
-    empty: 'Type a sentence first.',
-    too_long: `Sentences can be up to ${MY_SENTENCES_LIMITS.maxChars} characters.`,
-    duplicate: 'This sentence is already in your list.',
-    limit: `You can keep up to ${MY_SENTENCES_LIMITS.maxItems} sentences. Delete one to add another.`,
-    storage: 'Could not save on this device (storage is full or blocked).',
-    not_found: 'That sentence no longer exists.',
-};
-
 /**
  * Trims, normalizes line breaks and spaces, and removes control characters.
  * Angle brackets are removed and straight double quotes become typographic quotes, because sentences

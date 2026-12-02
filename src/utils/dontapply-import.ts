@@ -43,20 +43,6 @@ export class ImportError extends Error {
     }
 }
 
-/** Safe messages for the user; they never contain the token, the URL or the server's text. */
-export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
-    bad_token: 'This import link is not valid. Use "Study in EchoTalk" in DontApply again.',
-    network: 'Could not reach DontApply. Check your connection and try again with a new link.',
-    timeout: 'DontApply took too long to answer. Try again with a new link.',
-    expired: 'This link has expired or was already used. Use "Study in EchoTalk" in DontApply again.',
-    rate_limited: 'Too many attempts. Wait a minute and use a new link.',
-    http_error: 'DontApply could not provide the notes. Try again with a new link.',
-    wrong_content_type: 'DontApply sent an unexpected answer. Try again with a new link.',
-    too_large: 'These notes are too large to import.',
-    bad_json: 'The notes could not be read. Try again with a new link.',
-    bad_schema: 'The notes are not in a format EchoTalk understands.',
-};
-
 /** Extracts a well-formed token from a location hash such as "#import=<token>", else null. */
 export function extractTokenFromHash(hash: string): string | null {
     const m = /^#import=([^&]*)$/.exec(hash);

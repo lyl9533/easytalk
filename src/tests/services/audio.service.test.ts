@@ -196,7 +196,7 @@ describe('AudioService', () => {
             // Check that the start method was called and UI feedback is shown
             expect(mediaRecorderInstance.start).toHaveBeenCalled();
             expect($('#feedback-text').hasClass('recording-text-indicator')).toBe(true);
-            expect($('#feedback-text').html()).toBe('Speak aloud...');
+            expect($('#feedback-text').text()).toBe('Speak aloud...');
         });
 
         // This test ensures that recording does not start if the MediaRecorder
