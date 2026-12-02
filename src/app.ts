@@ -450,7 +450,7 @@ export class EchoTalkApp {
             this.practiceService.useSample();
         });
         $('#sentenceInput').on('change', function () {
-            $(this).attr('data-val', $(this).val());
+            $(this).attr('data-val', String($(this).val() ?? ''));
         });
         $('#categorySelect').on('change', () => this.practiceService.useSample());
 
@@ -615,7 +615,6 @@ export class EchoTalkApp {
      */
     private handleHashChange(): void {
         const hash = window.location.hash;
-        const openModal = document.querySelector('.modal.show') as HTMLElement;
         const isPracticeVisible = !$('#practiceArea').hasClass('d-none');
 
         $('.modal.fade.show .btn-close').click();

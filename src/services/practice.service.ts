@@ -94,9 +94,9 @@ export class PracticeService {
 
     /**
      * Records the completion of a practice session into the database.
-     * @returns A promise that resolves with the new streak count.
+     * @returns The current and previous streak counts.
      */
-    private recordPracticeCompletion(): Promise<number> {
+    private recordPracticeCompletion(): Promise<{ newStreak: number; oldStreak: number }> {
         return new Promise((resolve, reject) => {
             try {
                 const transaction = this.app.db.transaction(['practices'], 'readwrite');

@@ -320,7 +320,7 @@ export class AudioService {
 
         if (this.app.isMobile) {
             const delayPerWord = 900 / (this.app.estimatedWordsPerSecond * speed);
-            phraseWords.forEach((word, index) => {
+            phraseWords.forEach((_, index) => {
                 setTimeout(() => $(wordSpans[index]).addClass('highlighted'), index * delayPerWord);
             });
         } else {

@@ -21,7 +21,7 @@ export class DataService {
      * @returns A promise that resolves with the sample data.
      */
     public fetchSamples(): Promise<SampleData> {
-        return $.getJSON(`./data/sentences/sentences-${this.app.lang}.json`);
+        return Promise.resolve($.getJSON(`./data/sentences/sentences-${this.app.lang}.json`));
     }
 
     /**
@@ -39,8 +39,7 @@ export class DataService {
                     store.createIndex('sentence', 'sentence', { unique: false });
                 }
                 if (!db.objectStoreNames.contains('practices')) {
-                    const store =
-                        db.createObjectStore('practices', { keyPath: 'sentence' });
+                    db.createObjectStore('practices', { keyPath: 'sentence' });
                 }
                 if (!db.objectStoreNames.contains('collections')) {
                     db.createObjectStore('collections', { keyPath: 'key' });
