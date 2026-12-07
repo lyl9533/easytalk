@@ -46,6 +46,8 @@ export class EchoTalkApp {
         recordAudio: 'shadow_record_audio',
         practiceMode: 'shadow_practice_mode',
         speechRate: 'shadow_speech_rate',
+        speechPitch: 'easytalk_speech_pitch',
+        speechVoices: 'easytalk_speech_voices',
         lang: 'shadow_language',
         spellApiKey: 'shadow_spell_api_key',
         spellCheckerIsAvailable: 'shadow_spell_checker_is_available'
@@ -523,18 +525,17 @@ export class EchoTalkApp {
             const val = parseFloat($(e.currentTarget).val() as string);
             this.speechRate = isNaN(val) ? 0 : val;
             localStorage.setItem(this.STORAGE_KEYS.speechRate, this.speechRate.toString());
-            const sampleSentences: Record<number, string> = {
-                0.6: "I’m taking my time… like a turtle on vacation.",
-                0.8: "Just strolling through the words—steady and clear.",
-                1.0: "This is my natural pace. Feels just right, doesn’t it?",
-                1.2: "Okay, I’m picking up the pace—keep up if you can!",
-                1.4: "Blink and you’ll miss it—I’m in turbo mode!"
-            };
-            const sentence = sampleSentences[val];
-            if (sentence) {
-                this.audioService.speak(sentence, null, val, 'en-US');
-            }
+            if (val > 0) this.uiService.previewSpeech();
         });
+        $('#speechVoiceSelect').on('change', (event) => {
+            this.audioService.setVoice((event.currentTarget as HTMLSelectElement).value);
+        });
+        $('#speechPitch').on('input change', (event) => {
+            this.audioService.setPitch((event.currentTarget as HTMLInputElement).valueAsNumber);
+            this.uiService.updateSpeechPitch();
+        });
+        $('#speechPreviewBtn').on('click', () => this.uiService.previewSpeech());
+        window.speechSynthesis?.addEventListener?.('voiceschanged', () => this.uiService.updateSpeechVoices());
         $('#repsSelect').on('change', () => {
             this.saveState();
         });

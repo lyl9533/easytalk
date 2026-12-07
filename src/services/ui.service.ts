@@ -32,6 +32,8 @@ export class UiService {
     /** Displays the Options page area. */
     public showOptionsPage(): void {
         this.showPage('Options');
+        this.updateSpeechVoices();
+        this.updateSpeechPitch();
         $('#languageSelect').focus();
     }
 
@@ -118,6 +120,40 @@ export class UiService {
         this.app.updateLanguageGeneral();
         this.updateLanguageNames();
         $('#languageSelect, #headerLanguageSelect').val(this.app.lang);
+        this.updateSpeechVoices();
+    }
+
+    public updateSpeechVoices(): void {
+        const select = document.querySelector<HTMLSelectElement>('#speechVoiceSelect');
+        if (!select) return;
+        const { audioService, i18n } = this.app;
+        const automatic = new Option('', '');
+        i18n.bind(automatic, 'speech.automaticVoice');
+        select.replaceChildren(automatic);
+        const voices = audioService.listVoices();
+        for (const voice of voices) {
+            const option = new Option('', audioService.getVoiceKey(voice));
+            i18n.bind(option, voice.localService ? 'speech.localVoice' : 'speech.remoteVoice', {
+                name: voice.name,
+                lang: voice.lang,
+            });
+            select.add(option);
+        }
+        const preference = audioService.getVoicePreference();
+        select.value = Array.from(select.options).some(option => option.value === preference) ? preference : '';
+        select.disabled = voices.length === 0;
+    }
+
+    public updateSpeechPitch(): void {
+        const pitch = this.app.audioService.pitch.toFixed(2);
+        $('#speechPitch').val(pitch);
+        $('#speechPitchValue').text(pitch);
+    }
+
+    public previewSpeech(): void {
+        const status = document.getElementById('speechPreviewStatus') ?? undefined;
+        this.app.i18n.bind(status, null);
+        this.app.audioService.previewVoice(() => this.app.i18n.bind(status, 'speech.previewError'));
     }
 
     private updateLanguageNames(): void {

@@ -1,6 +1,27 @@
 import $ from 'jquery';
 import { EchoTalkApp } from '../app';
 
+const previewSentences: Record<string, string> = {
+    'en-US': 'Take a breath, listen closely, and speak at your own pace.',
+    'da-DK': 'Træk vejret, lyt godt efter, og tal i dit eget tempo.',
+    'nl-NL': 'Haal adem, luister goed en spreek in je eigen tempo.',
+    'fr-FR': 'Respirez, écoutez attentivement et parlez à votre rythme.',
+    'de-DE': 'Atme tief durch, hör gut zu und sprich in deinem eigenen Tempo.',
+    'hi-IN': 'गहरी साँस लें, ध्यान से सुनें और अपनी गति से बोलें।',
+    'it-IT': 'Fai un respiro, ascolta con attenzione e parla al tuo ritmo.',
+    'pl-PL': 'Weź oddech, słuchaj uważnie i mów we własnym tempie.',
+    'pt-BR': 'Respire, escute com atenção e fale no seu próprio ritmo.',
+    'ro-RO': 'Respiră, ascultă cu atenție și vorbește în ritmul tău.',
+    'ru-RU': 'Вдохните, внимательно послушайте и говорите в своём темпе.',
+    'es-ES': 'Respira, escucha con atención y habla a tu ritmo.',
+    'sv-SE': 'Ta ett andetag, lyssna noga och tala i din egen takt.',
+    'no-NO': 'Pust rolig, lytt nøye og snakk i ditt eget tempo.',
+    'tr-TR': 'Derin bir nefes al, dikkatle dinle ve kendi hızında konuş.',
+};
+
+const normalizePitch = (pitch: number) =>
+    Number.isFinite(pitch) ? Math.min(1.4, Math.max(0.6, Math.round(pitch * 20) / 20)) : 1;
+
 /**
  * Manages all audio-related functionality including Text-to-Speech (TTS),
  * microphone recording, and audio playback.
@@ -12,12 +33,96 @@ export class AudioService {
     private audioContext: AudioContext | null = null;
     private analyser: AnalyserNode | null = null;
     private visualizerFrameId: number | null = null;
+    private voiceByLanguage = new Map<string, string>();
+    private speechPitch = 1;
 
     /** A flag to indicate if the audio visualizer is currently active. */
     private visualizerActive: boolean = false;
 
     constructor(app: EchoTalkApp) {
         this.app = app;
+        try {
+            this.speechPitch = normalizePitch(Number(localStorage.getItem(app.STORAGE_KEYS.speechPitch) || '1'));
+            const saved: unknown = JSON.parse(localStorage.getItem(app.STORAGE_KEYS.speechVoices) || '{}');
+            if (saved && typeof saved === 'object') {
+                for (const [language, voice] of Object.entries(saved)) {
+                    if (typeof voice === 'string' && voice) this.voiceByLanguage.set(language, voice);
+                }
+            }
+        } catch {
+            // In-memory defaults also work when browser storage is unavailable.
+        }
+    }
+
+    get pitch(): number {
+        return this.speechPitch;
+    }
+
+    setPitch(pitch: number): void {
+        this.speechPitch = normalizePitch(pitch);
+        this.saveSpeechPreference(this.app.STORAGE_KEYS.speechPitch, String(this.pitch));
+    }
+
+    getVoiceKey(voice: SpeechSynthesisVoice): string {
+        return JSON.stringify([voice.voiceURI || voice.name, voice.lang]);
+    }
+
+    getVoicePreference(lang = this.app.lang): string {
+        return this.voiceByLanguage.get(lang) ?? '';
+    }
+
+    listVoices(lang = this.app.lang): SpeechSynthesisVoice[] {
+        const tag = lang.toLowerCase();
+        const primary = (language: string) => {
+            const base = language.toLowerCase().split(/[-_]/)[0];
+            return base === 'nb' || base === 'nn' ? 'no' : base;
+        };
+        const matching = (window.speechSynthesis?.getVoices?.() ?? [])
+            .filter(voice => primary(voice.lang) === primary(lang));
+        return Array.from(new Map(matching.map(voice => [this.getVoiceKey(voice), voice])).values())
+            .sort((a, b) => Number(b.lang.toLowerCase() === tag) - Number(a.lang.toLowerCase() === tag));
+    }
+
+    setVoice(key: string, lang = this.app.lang): void {
+        if (!key) this.voiceByLanguage.delete(lang);
+        else if (this.listVoices(lang).some(voice => this.getVoiceKey(voice) === key)) this.voiceByLanguage.set(lang, key);
+        else return;
+        this.saveSpeechPreference(this.app.STORAGE_KEYS.speechVoices, JSON.stringify(Object.fromEntries(this.voiceByLanguage)));
+    }
+
+    private saveSpeechPreference(key: string, value: string): void {
+        try {
+            localStorage.setItem(key, value);
+        } catch {
+            // Keep the setting for this browser session.
+        }
+    }
+
+    private createUtterance(text: string, lang: string, rate: number): SpeechSynthesisUtterance {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voices = this.listVoices(lang);
+        const preferred = voices.find(voice => this.getVoiceKey(voice) === this.getVoicePreference(lang));
+        const voice = navigator.onLine ? preferred
+            : (preferred?.localService ? preferred : voices.find(candidate => candidate.localService));
+        utterance.lang = voice?.lang ?? lang;
+        if (voice) utterance.voice = voice;
+        utterance.rate = rate > 0 ? rate : 1;
+        utterance.pitch = this.pitch;
+        return utterance;
+    }
+
+    public previewVoice(onError: () => void): void {
+        const text = previewSentences[this.app.lang];
+        if (typeof text !== 'string' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+            onError();
+            return;
+        }
+        this.stopAllPlayback();
+        const utterance = this.createUtterance(text, this.app.lang, this.app.speechRate);
+        utterance.onerror = ({ error }) => {
+            if (error !== 'canceled' && error !== 'interrupted') onError();
+        };
+        speechSynthesis.speak(utterance);
     }
 
     /**
@@ -219,9 +324,7 @@ export class AudioService {
      */
     public speak(text: string, onEnd?: (() => void) | null, rate: number | null = null, lang: string | null = null, volume: number | null = null): void {
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = lang || this.app.lang;
-        u.rate = typeof rate === 'number' ? rate : this.app.speechRate;
+        const u = this.createUtterance(text, lang || this.app.lang, rate ?? this.app.speechRate);
         if (typeof volume === 'number') {
             u.volume = Math.max(0, Math.min(1, volume));
         }
@@ -263,9 +366,7 @@ export class AudioService {
             container.append(span);
             if (index < wordSpans.length - 1) container.append(' ');
         });
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = this.app.lang;
-        utterance.rate = rateOverride ?? (speed * this.app.speechRate);
+        const utterance = this.createUtterance(text, this.app.lang, rateOverride ?? (speed * this.app.speechRate));
         let startTime: number;
         utterance.onstart = () => {
             startTime = performance.now();
@@ -392,7 +493,7 @@ export class AudioService {
             this.app.currentlyPlayingAudioElement = null;
         }
         if (!keepTTS) {
-            speechSynthesis.cancel();
+            window.speechSynthesis?.cancel();
         }
     }
 }
