@@ -2,6 +2,18 @@ import { enPage } from './en.page';
 
 export const en = {
     ...enPage,
+    "speech.settings": "Read-aloud voice",
+    "speech.voice": "Voice",
+    "speech.automaticVoice": "Automatic (browser default)",
+    "speech.voiceHelp": "Voices come from your browser and device. Voices marked “Online” may need internet access.",
+    "speech.localVoice": "{name} · {lang}",
+    "speech.remoteVoice": "{name} · {lang} · Online",
+    "speech.pitch": "Pitch",
+    "speech.lowerPitch": "Lower",
+    "speech.normalPitch": "Default (1.00)",
+    "speech.higherPitch": "Higher",
+    "speech.preview": "Preview voice",
+    "speech.previewError": "Could not play the sample. Try Automatic or another voice.",
     "app.title": "{appName} — Offline Shadowing Practice",
     "app.initError": "Failed to initialize the application. Please refresh the page.",
     "app.languageError": "Failed to load language data. Please refresh the page.",

@@ -3,6 +3,18 @@ import type { TranslationKey } from './en';
 
 export const zhCN = {
     ...zhPage,
+    "speech.settings": "朗读声音",
+    "speech.voice": "音色",
+    "speech.automaticVoice": "自动（浏览器默认）",
+    "speech.voiceHelp": "可选音色由浏览器和设备提供。标有「联网」的音色可能需要网络。",
+    "speech.localVoice": "{name} · {lang}",
+    "speech.remoteVoice": "{name} · {lang} · 联网",
+    "speech.pitch": "音调",
+    "speech.lowerPitch": "偏低",
+    "speech.normalPitch": "默认（1.00）",
+    "speech.higherPitch": "偏高",
+    "speech.preview": "试听朗读",
+    "speech.previewError": "暂时无法播放试听，请试试自动音色或换一个音色。",
     "app.title": "{appName} · 离线影子跟读",
     "app.initError": "应用启动失败，请刷新页面。",
     "app.languageError": "加载练习语言失败，请刷新页面。",
